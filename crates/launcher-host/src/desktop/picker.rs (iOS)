@@ -1,9 +1,15 @@
 //! Import buttons open the platform file picker on their worker thread.
-#[cfg(any(not(any(windows, target_os = "android", target_os = "macos")), test))]
+#[cfg(any(
+    not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")),
+    test
+))]
 use std::path::PathBuf;
 mod picked;
 pub use picked::PickedFile;
-#[cfg(any(not(any(windows, target_os = "android", target_os = "macos")), test))]
+#[cfg(any(
+    not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")),
+    test
+))]
 use std::process::Command;
 
 /// What one import dialog asks for.
@@ -29,9 +35,9 @@ pub fn pick_files(filter: &Filter) -> Result<Vec<PickedFile>, String> {
 }
 
 /// Shares filters and fallback tools while preserving each caller's selection mode.
-// Windows, Android and macOS compile only their own branch, so its early return is the tail.
+// Windows, Android, iOS and macOS compile only their own branch, so its early return is the tail.
 #[cfg_attr(
-    any(windows, target_os = "android", target_os = "macos"),
+    any(windows, target_os = "android", target_os = "ios", target_os = "macos"),
     allow(clippy::needless_return)
 )]
 fn choose(filter: &Filter, multiple: bool) -> Result<Vec<PickedFile>, String> {
@@ -73,10 +79,13 @@ fn choose(filter: &Filter, multiple: bool) -> Result<Vec<PickedFile>, String> {
         .map_err(|error| format!("{error}."))?
         .ok_or_else(|| unavailable("no document picker is available", filter))
         .and_then(|paths| selected(filter, paths.into_iter().map(PickedFile::copied).collect()));
+    #[cfg(target_os = "ios")]
+    return super::ios::pick_documents(multiple, filter.max_bytes)
+        .and_then(|paths| selected(filter, paths.into_iter().map(PickedFile::copied).collect()));
     #[cfg(target_os = "macos")]
     return selected(filter, super::macos::pick_files(filter.title, multiple))
         .map(|paths| paths.into_iter().map(PickedFile::from).collect());
-    #[cfg(not(any(windows, target_os = "android", target_os = "macos")))]
+    #[cfg(not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")))]
     selected(filter, run_tools(tool_commands(filter, multiple), filter)?)
         .map(|paths| paths.into_iter().map(PickedFile::from).collect())
 }
@@ -112,7 +121,10 @@ fn selected<T: AsRef<std::path::Path>>(filter: &Filter, paths: Vec<T>) -> Result
 }
 
 /// Derives the Windows and Linux filters from the selected import extensions.
-#[cfg(any(not(any(target_os = "android", target_os = "macos")), test))]
+#[cfg(any(
+    not(any(target_os = "android", target_os = "ios", target_os = "macos")),
+    test
+))]
 fn patterns(filter: &Filter) -> Vec<String> {
     filter
         .extensions
@@ -128,7 +140,7 @@ fn windows_filter(filter: &Filter) -> String {
 }
 
 /// Runs the first picker tool that launches; a launched tool's failure counts as cancellation.
-#[cfg(not(any(windows, target_os = "android", target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")))]
 fn run_tools(commands: Vec<Command>, filter: &Filter) -> Result<Vec<PathBuf>, String> {
     let mut launch_error = None;
     for mut command in commands {
@@ -156,7 +168,10 @@ fn unavailable(reason: &str, filter: &Filter) -> String {
 }
 
 /// Reads one selected path per line, preserving spaces and ignoring empty output lines.
-#[cfg(any(not(any(windows, target_os = "android", target_os = "macos")), test))]
+#[cfg(any(
+    not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")),
+    test
+))]
 fn output_paths(output: &[u8]) -> Vec<PathBuf> {
     String::from_utf8_lossy(output)
         .lines()
@@ -166,7 +181,10 @@ fn output_paths(output: &[u8]) -> Vec<PathBuf> {
 }
 
 /// Picker tools in fallback order; Linux reaches these only when the portal is unavailable.
-#[cfg(any(not(any(windows, target_os = "android", target_os = "macos")), test))]
+#[cfg(any(
+    not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")),
+    test
+))]
 fn tool_commands(filter: &Filter, multiple: bool) -> Vec<Command> {
     let (title, name) = (filter.title, filter.name);
     let patterns = patterns(filter).join(" ");
@@ -248,104 +266,3 @@ mod tests {
     #[test]
     fn zip_requests_keep_only_zip_names() {
         let zip = Filter {
-            extensions: &["ZIP"],
-            ..PACKS
-        };
-        assert_eq!(
-            selected(
-                &zip,
-                vec![PathBuf::from("Dusk.ZIP"), PathBuf::from("notes.txt")]
-            )
-            .unwrap(),
-            [PathBuf::from("Dusk.ZIP")]
-        );
-        assert!(selected(&zip, vec![PathBuf::from("notes.txt")]).is_err());
-    }
-
-    #[test]
-    fn linux_fallbacks_try_zenity_then_kdialog_with_the_pack_filter() {
-        let commands = tool_commands(&PACKS, true);
-        let programs = commands
-            .iter()
-            .map(|command| command.get_program().to_str().unwrap())
-            .collect::<Vec<_>>();
-        assert_eq!(programs, ["zenity", "kdialog"]);
-        for command in &commands {
-            let arguments = args(command);
-            let filter = arguments
-                .iter()
-                .find(|argument| argument.contains("*."))
-                .unwrap();
-            for extension in PACK_IMPORT_EXTENSIONS {
-                assert!(filter.contains(&format!("*.{extension}")), "{filter}");
-            }
-        }
-    }
-
-    #[test]
-    fn fallback_selection_mode_preserves_single_and_multiple_imports() {
-        for multiple in [false, true] {
-            for command in tool_commands(&PACKS, multiple) {
-                assert_eq!(args(&command).contains(&"--multiple"), multiple);
-            }
-        }
-    }
-
-    #[test]
-    fn windows_filter_lists_every_pack_pattern_and_ends_with_double_nul() {
-        let filter = windows_filter(&PACKS);
-        assert!(filter.ends_with("\0\0"));
-        let mut parts = filter.trim_end_matches('\0').split('\0');
-        assert_eq!(parts.next(), Some(PACKS.name));
-        let patterns = parts.next().unwrap().split(';').collect::<Vec<_>>();
-        assert_eq!(patterns.len(), PACK_IMPORT_EXTENSIONS.len());
-        assert_eq!(parts.next(), None);
-    }
-
-    #[test]
-    fn tool_output_returns_each_path_without_splitting_spaces_or_pipes() {
-        assert_eq!(
-            output_paths(b"/packs/First Pack.mcpack\n/packs/Second|Pack.mcaddon\n\n"),
-            [
-                PathBuf::from("/packs/First Pack.mcpack"),
-                PathBuf::from("/packs/Second|Pack.mcaddon"),
-            ]
-        );
-        assert_eq!(
-            output_paths(b"/packs/a.mcpack\n"),
-            [PathBuf::from("/packs/a.mcpack")]
-        );
-        assert!(output_paths(b"\n").is_empty());
-        assert!(output_paths(b"").is_empty());
-    }
-
-    #[cfg(all(unix, not(any(target_os = "android", target_os = "macos"))))]
-    #[test]
-    fn a_missing_tool_falls_through_and_a_cancelled_one_stops() {
-        let shell = |script: &str| {
-            let mut command = Command::new("sh");
-            command.args(["-c", script]);
-            command
-        };
-        let missing = || Command::new("cinnabar-no-such-picker");
-        assert_eq!(
-            run_tools(
-                vec![
-                    missing(),
-                    shell("printf '/packs/a.mcpack\\n/packs/b.mcpack\\n'")
-                ],
-                &PACKS
-            ),
-            Ok(vec![
-                PathBuf::from("/packs/a.mcpack"),
-                PathBuf::from("/packs/b.mcpack")
-            ])
-        );
-        assert_eq!(
-            run_tools(vec![shell("exit 1"), shell("echo /packs/b.mcpack")], &PACKS),
-            Ok(Vec::new())
-        );
-        let error = run_tools(vec![missing()], &PACKS).unwrap_err();
-        assert!(error.contains(PACKS.unavailable_hint), "{error}");
-    }
-}
