@@ -12,6 +12,7 @@ on:
       - .github/workflows/ios.yml
   push:
     branches:
+      - dev
       - ios/**
   workflow_dispatch:
 
