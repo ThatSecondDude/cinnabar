@@ -1,5 +1,5 @@
 [package]
-name = "client-shell"
+name = "launcher-host"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,85 +7,107 @@ publish = false
 
 [package.metadata.cinnabar]
 platform-specific = ["macos", "windows"]
+reads = [
+    "assets/bedrock-target.json",
+    "core",
+    "packaging/android/runtime.json",
+    "packaging/flatpak/io.github.cinnabar_mc.cinnabar.json",
+]
 
 [features]
-developer-control = ["dep:developer-control"]
-test-support = ["launcher/test-support", "launcher-host/test-support"]
+test-support = []
 
 [dependencies]
-bevy.workspace = true
-client-ui = { path = "../client-ui" }
-semantic-input = { path = "../input" }
-
+base64 = "0.22"
+ring = "0.17"
 cosmetics = { path = "../cosmetics" }
-sha2.workspace = true
+anyhow.workspace = true
+bridge = { path = "../bridge" }
+crash-report = { path = "../crash-report" }
+crossbeam-channel = "0.5"
+ctrlc = { version = "3.4", features = ["termination"] }
 launcher = { path = "../launcher" }
+memmap2 = "0.9"
+resource-pack = { path = "../resource-pack" }
+getrandom = "0.3"
 protocol = { path = "../protocol" }
 render-api = { path = "../render-api" }
-render-model = { path = "../render-model" }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-image.workspace = true
-tokio.workspace = true
-wgpu.workspace = true
-winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
-crossbeam-channel = "0.5"
+tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-developer-control = { path = "../developer-control", optional = true }
-assets = { path = "../assets" }
-bridge = { path = "../bridge" }
-chunk-pipeline = { path = "../chunk-pipeline" }
-client-session = { path = "../client-session" }
-client-state = { path = "../client-state" }
-json-ui = { path = "../json-ui" }
-launcher-host = { path = "../launcher-host" }
-pack-runtime = { path = "../pack-runtime" }
-render-scene = { path = "../render-scene" }
-resource-pack = { path = "../resource-pack" }
-rich-presence = { path = "../rich-presence" }
 server-experience = { path = "../server-experience" }
+sha2.workspace = true
+thiserror.workspace = true
+time = { version = "0.3", default-features = false, features = ["std"] }
+tokio.workspace = true
+tracing.workspace = true
+update-installer = { path = "../update-installer" }
+update-manifest = { path = "../update-manifest" }
 ui = { path = "../ui" }
+url = "2"
+zip = { version = "7", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# iOS has no second process for a crash monitor, and these crates have no iOS fault handler.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+crash-handler = "0.8.1"
+minidumper = "0.11"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+rustix = { version = "1", default-features = false, features = ["fs", "process", "std", "stdio"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
+ndk-context = "0.1"
 
-# UIKit scenes and input devices that winit and gilrs do not expose on iOS.
 [target.'cfg(target_os = "ios")'.dependencies]
 block2 = "0.6"
+dispatch2 = { version = "0.3", default-features = false, features = ["std"] }
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "objc2-core-foundation"] }
-objc2-game-controller = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "GCController", "GCDevice", "GCControllerElement", "GCControllerAxisInput", "GCControllerButtonInput", "GCControllerDirectionPad", "GCDeviceCursor", "GCExtendedGamepad", "GCKeyboard", "GCKeyboardInput", "GCKeyCodes", "GCMouse", "GCMouseInput", "GCPhysicalInputProfile"] }
-objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "UIResponder", "UIScene", "UISceneOptions", "UISceneSession", "UIView", "UIWindow", "UIWindowScene"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSDictionary", "NSEnumerator", "NSString", "NSURL"] }
+objc2-ui-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "UIApplication", "UIDocumentPickerDelegate", "UIDocumentPickerViewController", "UIResponder", "UIScene", "UIViewController", "UIWindow", "UIWindowScene"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
+dispatch2 = { version = "0.3", default-features = false, features = ["std"] }
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSView", "NSWindow"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSNotification", "NSOperation", "NSString"] }
-objc2-metal = { version = "0.3", default-features = false, features = ["std", "MTLDevice"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSOpenPanel", "NSPanel", "NSResponder", "NSSavePanel", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSString", "NSURL"] }
 
-[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-ash = "0.38"
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "2"
+futures-lite = "2"
+zbus = "5"
 
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-js-sys = "0.3.104"
-wasm-bindgen = "0.2.127"
-wasm-bindgen-futures = "0.4.77"
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_ApplicationInstallationAndServicing",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
-render-model = { path = "../render-model", features = ["test-support"] }
-launcher = { path = "../launcher", features = ["test-support"] }
-launcher-host = { path = "../launcher-host", features = ["test-support"] }
-client-ui = { path = "../client-ui", features = ["test-support"] }
-ui-engine = { path = "../ui-engine", features = ["test-support"] }
-client-world = { path = "../client-world" }
-player-state = { path = "../player-state" }
-protocol = { path = "../protocol", features = ["test-support"] }
+tokio = { workspace = true, features = ["test-util"] }
 test-time = { path = "../test-time" }
-tempfile = "3"
-zip = { version = "7", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+launcher = { path = "../launcher", features = ["test-support"] }
+
 
 [lints]
 workspace = true
