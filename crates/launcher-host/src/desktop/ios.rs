@@ -3,21 +3,26 @@
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::{
-    DefinedClass, MainThreadMarker, MainThreadOnly, define_class,
+    DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::Retained,
-    runtime::{AnyObject, Bool, NSObjectProtocol, ProtocolObject},
+    runtime::{AnyClass, AnyObject, Bool, NSObjectProtocol, ProtocolObject},
 };
 use objc2_foundation::{NSArray, NSDictionary, NSObject, NSString, NSURL};
-use objc2_safari_services::SFSafariViewController;
 use objc2_ui_kit::{
     UIApplication, UIDocumentPickerDelegate, UIDocumentPickerViewController, UIViewController,
     UIWindow, UIWindowScene,
 };
 use std::{
     cell::RefCell,
+    ffi::c_void,
     path::{Path, PathBuf},
     sync::mpsc,
 };
+
+#[link(name = "SafariServices", kind = "framework")]
+unsafe extern "C" {
+    fn dlopen(filename: *const libc::c_char, flag: libc::c_int) -> *mut c_void;
+}
 
 struct PickerIvars {
     sender: RefCell<Option<mpsc::Sender<Vec<PathBuf>>>>,
@@ -84,7 +89,7 @@ impl DocumentPickerDelegate {
             sender: RefCell::new(Some(sender)),
             max_bytes,
         });
-        unsafe { objc2::msg_send![super(this), init] }
+        unsafe { msg_send![super(this), init] }
     }
 }
 
@@ -136,6 +141,27 @@ fn top_view_controller(mtm: MainThreadMarker) -> Option<Retained<UIViewControlle
     Some(vc)
 }
 
+fn present_in_app_safari(presenter: &UIViewController, ns_url: &NSURL) -> bool {
+    unsafe {
+        let _ = dlopen(
+            c"/System/Library/Frameworks/SafariServices.framework/SafariServices".as_ptr(),
+            libc::RTLD_NOW,
+        );
+    }
+    let Some(cls) = AnyClass::get(c"SFSafariViewController") else {
+        return false;
+    };
+    let safari: Option<Retained<UIViewController>> = unsafe {
+        let alloc: *mut AnyObject = msg_send![cls, alloc];
+        msg_send![alloc, initWithURL: ns_url]
+    };
+    let Some(safari) = safari else {
+        return false;
+    };
+    presenter.presentViewController_animated_completion(&safari, true, None);
+    true
+}
+
 /// Presents `url` inside an in-app `SFSafariViewController` sheet on the UIKit main thread so
 /// Cinnabar stays active in the foreground and iOS never suspends background OAuth polling.
 pub(super) fn open_url(url: &str) -> bool {
@@ -157,9 +183,8 @@ pub(super) fn open_url(url: &str) -> bool {
             .unwrap_or_default();
         if (scheme == "http" || scheme == "https")
             && let Some(presenter) = top_view_controller(mtm)
+            && present_in_app_safari(&presenter, &ns_url)
         {
-            let safari = SFSafariViewController::initWithURL(mtm.alloc(), &ns_url);
-            presenter.presentViewController_animated_completion(&safari, true, None);
             let _ = tx.send(true);
             return;
         }
