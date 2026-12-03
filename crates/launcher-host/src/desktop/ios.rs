@@ -3,9 +3,9 @@
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::{
-    ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, define_class,
+    DefinedClass, MainThreadMarker, MainThreadOnly, define_class,
     rc::Retained,
-    runtime::{Bool, NSObjectProtocol, ProtocolObject},
+    runtime::{AnyObject, Bool, NSObjectProtocol, ProtocolObject},
 };
 use objc2_foundation::{NSArray, NSDictionary, NSObject, NSString, NSURL};
 use objc2_ui_kit::{
@@ -150,7 +150,7 @@ pub(super) fn open_url(url: &str) -> bool {
             return;
         };
         let app = UIApplication::sharedApplication(mtm);
-        let options: Retained<NSDictionary<NSString, NSObject>> = NSDictionary::new();
+        let options: Retained<NSDictionary<NSString, AnyObject>> = NSDictionary::new();
         let handler: RcBlock<dyn Fn(Bool)> = RcBlock::new(move |success| {
             let _ = tx.send(success.as_bool());
         });
