@@ -1,4 +1,4 @@
-//! Native iOS Safari handoff and Apple Files (`UIDocumentPickerViewController`) bridge.
+//! Native iOS in-app Safari (`SFSafariViewController`) and Apple Files (`UIDocumentPickerViewController`) bridge.
 
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
@@ -8,6 +8,7 @@ use objc2::{
     runtime::{AnyObject, Bool, NSObjectProtocol, ProtocolObject},
 };
 use objc2_foundation::{NSArray, NSDictionary, NSObject, NSString, NSURL};
+use objc2_safari_services::SFSafariViewController;
 use objc2_ui_kit::{
     UIApplication, UIDocumentPickerDelegate, UIDocumentPickerViewController, UIViewController,
     UIWindow, UIWindowScene,
@@ -135,7 +136,8 @@ fn top_view_controller(mtm: MainThreadMarker) -> Option<Retained<UIViewControlle
     Some(vc)
 }
 
-/// Opens `url` in Safari on the UIKit main thread.
+/// Presents `url` inside an in-app `SFSafariViewController` sheet on the UIKit main thread so
+/// Cinnabar stays active in the foreground and iOS never suspends background OAuth polling.
 pub(super) fn open_url(url: &str) -> bool {
     let (tx, rx) = mpsc::channel();
     let url = url.to_owned();
@@ -149,6 +151,18 @@ pub(super) fn open_url(url: &str) -> bool {
             let _ = tx.send(false);
             return;
         };
+        let scheme = ns_url
+            .scheme()
+            .map(|s| s.to_string().to_ascii_lowercase())
+            .unwrap_or_default();
+        if (scheme == "http" || scheme == "https")
+            && let Some(presenter) = top_view_controller(mtm)
+        {
+            let safari = SFSafariViewController::initWithURL(mtm.alloc(), &ns_url);
+            presenter.presentViewController_animated_completion(&safari, true, None);
+            let _ = tx.send(true);
+            return;
+        }
         let app = UIApplication::sharedApplication(mtm);
         let options: Retained<NSDictionary<NSString, AnyObject>> = NSDictionary::new();
         let handler: RcBlock<dyn Fn(Bool)> = RcBlock::new(move |success: Bool| {
