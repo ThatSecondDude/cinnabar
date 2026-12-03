@@ -80,7 +80,7 @@ sed -e "s|@EXECUTABLE@|$executable|g" -e "s|@BUNDLE_ID@|$(pin bundle_id)|g" \
 if grep -q '@[A-Z_]*@' "$app/Info.plist"; then
     echo "unfilled template token in $app/Info.plist" >&2
     exit 1
-}
+fi
 plutil -lint "$app/Info.plist"
 
 "$here/../icons/render.sh" "$out/icons" 120 180 152 167
