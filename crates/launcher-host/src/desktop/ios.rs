@@ -4,7 +4,7 @@ use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
-    rc::Retained,
+    rc::{Allocated, Retained},
     runtime::{AnyClass, AnyObject, Bool, NSObjectProtocol, ProtocolObject},
 };
 use objc2_foundation::{NSArray, NSDictionary, NSObject, NSString, NSURL};
@@ -151,14 +151,15 @@ fn present_in_app_safari(presenter: &UIViewController, ns_url: &NSURL) -> bool {
     let Some(cls) = AnyClass::get(c"SFSafariViewController") else {
         return false;
     };
-    let safari: Option<Retained<UIViewController>> = unsafe {
-        let alloc: *mut AnyObject = msg_send![cls, alloc];
+    let safari: Option<Retained<AnyObject>> = unsafe {
+        let alloc: Allocated<AnyObject> = msg_send![cls, alloc];
         msg_send![alloc, initWithURL: ns_url]
     };
     let Some(safari) = safari else {
         return false;
     };
-    presenter.presentViewController_animated_completion(&safari, true, None);
+    let safari_vc: Retained<UIViewController> = unsafe { Retained::cast_unchecked(safari) };
+    presenter.presentViewController_animated_completion(&safari_vc, true, None);
     true
 }
 
