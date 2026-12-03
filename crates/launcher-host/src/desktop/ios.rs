@@ -151,7 +151,7 @@ pub(super) fn open_url(url: &str) -> bool {
         };
         let app = UIApplication::sharedApplication(mtm);
         let options: Retained<NSDictionary<NSString, AnyObject>> = NSDictionary::new();
-        let handler: RcBlock<dyn Fn(Bool)> = RcBlock::new(move |success| {
+        let handler: RcBlock<dyn Fn(Bool)> = RcBlock::new(move |success: Bool| {
             let _ = tx.send(success.as_bool());
         });
         unsafe {
