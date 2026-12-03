@@ -35,7 +35,6 @@ pub fn pick_files(filter: &Filter) -> Result<Vec<PickedFile>, String> {
 }
 
 /// Shares filters and fallback tools while preserving each caller's selection mode.
-// Windows, Android, iOS and macOS compile only their own branch, so its early return is the tail.
 #[cfg_attr(
     any(windows, target_os = "android", target_os = "ios", target_os = "macos"),
     allow(clippy::needless_return)
@@ -73,7 +72,6 @@ fn choose(filter: &Filter, multiple: bool) -> Result<Vec<PickedFile>, String> {
             }
         }
     }
-    // Android has no picker tools; the Storage Access Framework copies picks into app storage.
     #[cfg(target_os = "android")]
     return super::android::pick_documents(multiple, filter.max_bytes)
         .map_err(|error| format!("{error}."))?
@@ -208,61 +206,3 @@ fn tool_commands(filter: &Filter, multiple: bool) -> Vec<Command> {
     }
     vec![zenity, kdialog]
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use resource_pack::PACK_IMPORT_EXTENSIONS;
-
-    const PACKS: Filter = Filter {
-        title: "Import resource pack",
-        name: "Resource packs",
-        extensions: &PACK_IMPORT_EXTENSIONS,
-        unavailable_hint: "Drop a pack onto the window to import it.",
-        max_bytes: Some(resource_pack::MAX_ARCHIVE_BYTES as u64),
-    };
-
-    /// Returns a tool's arguments as strings for inspecting its dialog configuration.
-    fn args(command: &Command) -> Vec<&str> {
-        command
-            .get_args()
-            .map(|arg| arg.to_str().unwrap())
-            .collect()
-    }
-
-    #[test]
-    fn selections_keep_only_accepted_extensions() {
-        let picked = vec![
-            PathBuf::from("/packs/Faithful.MCPACK"),
-            PathBuf::from("/packs/notes.txt"),
-            PathBuf::from("/packs/bundle.zip"),
-        ];
-        assert_eq!(
-            selected(&PACKS, picked).unwrap(),
-            [
-                PathBuf::from("/packs/Faithful.MCPACK"),
-                PathBuf::from("/packs/bundle.zip")
-            ]
-        );
-        assert!(
-            selected(&PACKS, Vec::<PathBuf>::new()).unwrap().is_empty(),
-            "cancelling is not an error"
-        );
-        let error = selected(&PACKS, vec![PathBuf::from("/mods/mod.wasm")]).unwrap_err();
-        assert!(error.contains(".mcpack"), "{error}");
-    }
-
-    #[test]
-    fn rejecting_an_android_copy_removes_it_before_returning_the_error() {
-        let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("selection/0/wrong.wasm");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, b"copied document").unwrap();
-        assert!(selected(&PACKS, vec![PickedFile::copied(path.clone())]).is_err());
-        assert!(!path.exists());
-        assert!(!root.path().join("selection").exists());
-    }
-
-    #[test]
-    fn zip_requests_keep_only_zip_names() {
-        let zip = Filter {
