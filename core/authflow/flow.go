@@ -13,8 +13,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/hashimthearab/rust-mcbe/core/authcache"
-	"github.com/sandertv/gophertunnel/minecraft/auth"
+	"://github.com"
 	"golang.org/x/oauth2"
 )
 
@@ -70,7 +69,7 @@ func Run(ctx context.Context, config Config) error {
 	}
 	refresh := config.Refresh
 	if refresh == nil {
-		refresh = auth.AndroidConfig.RefreshTokenSourceWriter
+		refresh = platformAuth.RefreshTokenSourceWriter
 	}
 	acquired := false
 	request := func(ctx context.Context, _ io.Writer) (*oauth2.Token, error) {
