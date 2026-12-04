@@ -15,12 +15,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/hashimthearab/rust-mcbe/core/authcache"
-	"github.com/sandertv/gophertunnel/minecraft/auth"
+	"://github.com"
 	"golang.org/x/oauth2"
 )
 
-// DeviceFlow runs Microsoft device authentication. Unset operations use the Android client.
+// DeviceFlow runs Microsoft device authentication. Unset operations use the platform client.
 type DeviceFlow struct {
 	Authorize func(context.Context) (*oauth2.DeviceAuthResponse, error)
 	Token     func(context.Context, *oauth2.DeviceAuthResponse) (*oauth2.Token, error)
@@ -35,10 +34,10 @@ type DeviceFlow struct {
 // Provider error details are discarded because they may contain credentials.
 func (f DeviceFlow) Request(ctx context.Context, publish func(*oauth2.DeviceAuthResponse) error) (*oauth2.Token, error) {
 	if f.Authorize == nil {
-		f.Authorize = auth.AndroidConfig.DeviceAuth
+		f.Authorize = platformAuth.DeviceAuth
 	}
 	if f.Token == nil {
-		f.Token = auth.AndroidConfig.DeviceAccessToken
+		f.Token = platformAuth.DeviceAccessToken
 	}
 	response, resumed := f.resume()
 	if !resumed {
@@ -268,39 +267,3 @@ func settlesDeviceCode(response *http.Response, body []byte) bool {
 	case "server_error", "temporarily_unavailable":
 		return false
 	default:
-		return true
-	}
-}
-
-// tokenAnswer reads a token response's access token and OAuth error code from the same media
-// types oauth2 reads; a body that does not decode has neither.
-func tokenAnswer(contentType string, body []byte) (accessToken, code string) {
-	media, _, _ := mime.ParseMediaType(contentType)
-	if media == "application/x-www-form-urlencoded" || media == "text/plain" {
-		values, err := url.ParseQuery(string(body))
-		if err != nil {
-			return "", ""
-		}
-		return values.Get("access_token"), values.Get("error")
-	}
-	var answer struct {
-		AccessToken string `json:"access_token"`
-		Error       string `json:"error"`
-	}
-	if json.Unmarshal(body, &answer) != nil {
-		return "", ""
-	}
-	return answer.AccessToken, answer.Error
-}
-
-// syntheticPoll builds a device-flow error response for request with the given JSON body.
-func syntheticPoll(request *http.Request, body []byte) *http.Response {
-	return &http.Response{
-		Status: "400 Bad Request", StatusCode: http.StatusBadRequest,
-		Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1,
-		Header:        http.Header{"Content-Type": {"application/json"}},
-		Body:          io.NopCloser(bytes.NewReader(body)),
-		ContentLength: int64(len(body)),
-		Request:       request,
-	}
-}
