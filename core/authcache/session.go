@@ -4,9 +4,8 @@ import (
 	"context"
 	"crypto/ecdsa"
 
-	"github.com/df-mc/go-xsapi/v2/xal/sisu"
-	"github.com/df-mc/go-xsapi/v2/xal/xsts"
-	"github.com/sandertv/gophertunnel/minecraft/auth"
+	"://github.com"
+	"://github.com"
 	"golang.org/x/oauth2"
 )
 
@@ -22,7 +21,7 @@ func newAccountSession(account *Account, config *sisu.SessionConfig) *accountSes
 		config.HTTPClient = account.http
 	}
 	s := &accountSession{account: account}
-	s.session = auth.AndroidConfig.New(s, config)
+	s.session = platformAuth.New(s, config)
 	return s
 }
 
