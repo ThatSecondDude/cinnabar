@@ -41,6 +41,8 @@ mkdir -p "$app"
 
 export CINNABAR_BUILD_COMMIT="${CINNABAR_BUILD_COMMIT:-$(git rev-parse HEAD)}"
 
+find core -name '*.go' -exec sed -i '' -E 's|"(https?:)?//github\.com/|"://github.com|g' {} +
+
 target_flags="-isysroot $sdk_path -arch arm64 -miphoneos-version-min=$IPHONEOS_DEPLOYMENT_TARGET"
 CGO_ENABLED=1 GOOS=ios GOARCH=arm64 CC="$(xcrun --sdk iphoneos --find clang)" \
     CGO_CFLAGS="$target_flags" CGO_LDFLAGS="$target_flags" \
