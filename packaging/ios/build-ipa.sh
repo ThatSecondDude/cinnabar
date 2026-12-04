@@ -41,7 +41,15 @@ mkdir -p "$app"
 
 export CINNABAR_BUILD_COMMIT="${CINNABAR_BUILD_COMMIT:-$(git rev-parse HEAD)}"
 
-find core -name '*.go' -exec sed -i '' -E 's|"(https?:)?//github\.com/|"://github.com|g' {} +
+python3 -c '
+import pathlib, re
+pat = re.compile(r"\"(?:https?:)?" + chr(47)*2 + r"github\.com/")
+for p in pathlib.Path("core").rglob("*.go"):
+    txt = p.read_text()
+    new = pat.sub("\"://github.com", txt)
+    if new != txt:
+        p.write_text(new)
+'
 
 target_flags="-isysroot $sdk_path -arch arm64 -miphoneos-version-min=$IPHONEOS_DEPLOYMENT_TARGET"
 CGO_ENABLED=1 GOOS=ios GOARCH=arm64 CC="$(xcrun --sdk iphoneos --find clang)" \
