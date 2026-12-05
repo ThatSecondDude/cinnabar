@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"https://github.com"
+	"github.com/hashimthearab/rust-mcbe/core/authcache"
 	"golang.org/x/oauth2"
 )
 
