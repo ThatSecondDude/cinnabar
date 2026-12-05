@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"time"
 
-	"://github.com"
+	"github.com"
 	"golang.org/x/oauth2"
 )
 
