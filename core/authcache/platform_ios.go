@@ -2,6 +2,6 @@
 
 package authcache
 
-import "://github.com"
+import "https://github.com"
 
 var platformAuth = auth.IOSConfig
