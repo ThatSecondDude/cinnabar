@@ -2,6 +2,6 @@
 
 package authcache
 
-import "github.com"
+import "github.com/sandertv/gophertunnel/minecraft/auth"
 
 var platformAuth = auth.AndroidConfig
