@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"://github.com"
+	"https://github.com"
 	"golang.org/x/oauth2"
 )
 
