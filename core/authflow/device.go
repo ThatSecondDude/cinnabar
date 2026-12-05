@@ -267,3 +267,4 @@ func settlesDeviceCode(response *http.Response, body []byte) bool {
 	case "server_error", "temporarily_unavailable":
 		return false
 	default:
+}
