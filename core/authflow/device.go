@@ -12,10 +12,11 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync/atomic"
 	"time"
 
-	"github.com/hashimthearab/rust-mcbe/core/authcache"
+	"https://github.com"
 	"golang.org/x/oauth2"
 )
 
@@ -190,22 +191,42 @@ func (t pollTransport) RoundTrip(request *http.Request) (*http.Response, error) 
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	response, err := base.RoundTrip(request)
+	req := request
+	if request.Body != nil {
+		raw, err := io.ReadAll(request.Body)
+		_ = request.Body.Close()
+		if err == nil {
+			if values, err := url.ParseQuery(string(raw)); err == nil && values.Has("scope") {
+				values.Del("scope")
+				encoded := values.Encode()
+				clone := request.Clone(request.Context())
+				clone.Body = io.NopCloser(strings.NewReader(encoded))
+				clone.ContentLength = int64(len(encoded))
+				req = clone
+			} else {
+				clone := request.Clone(request.Context())
+				clone.Body = io.NopCloser(bytes.NewReader(raw))
+				clone.ContentLength = int64(len(raw))
+				req = clone
+			}
+		}
+	}
+	response, err := base.RoundTrip(req)
 	if err != nil {
 		t.lostAnswer.Store(true)
-		return syntheticPoll(request, pendingPollResponse), nil
+		return syntheticPoll(req, pendingPollResponse), nil
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxPollResponseBytes))
 	_ = response.Body.Close()
 	if err != nil {
 		t.lostAnswer.Store(true)
-		return syntheticPoll(request, pendingPollResponse), nil
+		return syntheticPoll(req, pendingPollResponse), nil
 	}
 	if response.StatusCode == http.StatusTooManyRequests {
-		return syntheticPoll(request, slowDownPollResponse), nil
+		return syntheticPoll(req, slowDownPollResponse), nil
 	}
 	if !redirects(response) && !settlesDeviceCode(response, body) {
-		return syntheticPoll(request, pendingPollResponse), nil
+		return syntheticPoll(req, pendingPollResponse), nil
 	}
 	response.Body = io.NopCloser(bytes.NewReader(body))
 	response.ContentLength = int64(len(body))
