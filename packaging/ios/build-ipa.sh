@@ -43,10 +43,10 @@ export CINNABAR_BUILD_COMMIT="${CINNABAR_BUILD_COMMIT:-$(git rev-parse HEAD)}"
 
 python3 -c '
 import pathlib, re
-pat = re.compile(r"\"(?:https?:)?" + chr(47)*2 + r"github\.com/")
+pat = re.compile(r"\"[^\"\n]*github\.com/")
 for p in pathlib.Path("core").rglob("*.go"):
     txt = p.read_text()
-    new = pat.sub("\"://github.com", txt)
+    new = pat.sub("\"https://github.com", txt)
     if new != txt:
         p.write_text(new)
 '
