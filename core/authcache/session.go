@@ -4,8 +4,9 @@ import (
 	"context"
 	"crypto/ecdsa"
 
-	"://github.com"
-	"://github.com"
+    "github.com/df-mc/go-xsapi/v2/xal/sisu"
+	"github.com/df-mc/go-xsapi/v2/xal/xsts"
+
 	"golang.org/x/oauth2"
 )
 
