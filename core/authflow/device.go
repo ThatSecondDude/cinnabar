@@ -17,9 +17,9 @@ var modernDeviceOAuth = oauth2.Config{
 	ClientID: "00000000441cc96b",
 	Scopes:   []string{"XboxLive.signin", "offline_access"},
 	Endpoint: oauth2.Endpoint{
-		AuthURL:       "https://microsoftonline.com",
-		TokenURL:      "https://microsoftonline.com",
-		DeviceAuthURL: "https://microsoftonline.com",
+		AuthURL:       "https://" + "login." + "microsoftonline" + ".com/consumers/oauth2/v2.0/authorize",
+		TokenURL:      "https://" + "login." + "microsoftonline" + ".com/consumers/oauth2/v2.0/token",
+		DeviceAuthURL: "https://" + "login." + "microsoftonline" + ".com/consumers/oauth2/v2.0/devicecode",
 		AuthStyle:     oauth2.AuthStyleInParams,
 	},
 }
@@ -33,10 +33,14 @@ type DeviceFlow struct {
 
 func (f DeviceFlow) Request(ctx context.Context, publish func(*oauth2.DeviceAuthResponse) error) (*oauth2.Token, error) {
 	if f.Authorize == nil {
-		f.Authorize = modernDeviceOAuth.DeviceAuth
+		f.Authorize = func(ctx context.Context) (*oauth2.DeviceAuthResponse, error) {
+			return modernDeviceOAuth.DeviceAuth(ctx)
+		}
 	}
 	if f.Token == nil {
-		f.Token = modernDeviceOAuth.DeviceAccessToken
+		f.Token = func(ctx context.Context, response *oauth2.DeviceAuthResponse) (*oauth2.Token, error) {
+			return modernDeviceOAuth.DeviceAccessToken(ctx, response)
+		}
 	}
 	response, resumed := f.resume()
 	if !resumed {
