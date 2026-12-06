@@ -50,7 +50,7 @@ func (f DeviceFlow) Request(ctx context.Context, publish func(*oauth2.DeviceAuth
 		return nil, &deviceFailure{reason: "device_publish"}
 	}
 	var lostAnswer atomic.Bool
-	token, err := f.Token(tolerantPollContext(ctx, &lostAnswer), response)
+	token, err := f.Token(tolerantPollContext(ctx, &lostAnswer, f.Logger), response)
 	if err == nil || ctx.Err() == nil {
 		f.forget()
 	}
@@ -171,19 +171,20 @@ var (
 	slowDownPollResponse = []byte(`{"error":"slow_down"}`)
 )
 
-func tolerantPollContext(ctx context.Context, lostAnswer *atomic.Bool) context.Context {
+func tolerantPollContext(ctx context.Context, lostAnswer *atomic.Bool, logger *slog.Logger) context.Context {
 	client, _ := ctx.Value(oauth2.HTTPClient).(*http.Client)
 	if client == nil {
 		client = http.DefaultClient
 	}
 	tolerant := *client
-	tolerant.Transport = pollTransport{base: client.Transport, lostAnswer: lostAnswer}
+	tolerant.Transport = pollTransport{base: client.Transport, lostAnswer: lostAnswer, logger: logger}
 	return context.WithValue(ctx, oauth2.HTTPClient, &tolerant)
 }
 
 type pollTransport struct {
 	base       http.RoundTripper
 	lostAnswer *atomic.Bool
+	logger     *slog.Logger
 }
 
 func (t pollTransport) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -225,7 +226,7 @@ func (t pollTransport) RoundTrip(request *http.Request) (*http.Response, error) 
 	if response.StatusCode == http.StatusTooManyRequests {
 		return syntheticPoll(req, slowDownPollResponse), nil
 	}
-	if !redirects(response) && !settlesDeviceCode(response, body) {
+	if !redirects(response) && !settlesDeviceCode(response, body, t.logger) {
 		return syntheticPoll(req, pendingPollResponse), nil
 	}
 	response.Body = io.NopCloser(bytes.NewReader(body))
@@ -243,7 +244,7 @@ func redirects(response *http.Response) bool {
 	}
 }
 
-func settlesDeviceCode(response *http.Response, body []byte) bool {
+func settlesDeviceCode(response *http.Response, body []byte, logger *slog.Logger) bool {
 	if response.StatusCode >= http.StatusInternalServerError {
 		return false
 	}
@@ -254,6 +255,13 @@ func settlesDeviceCode(response *http.Response, body []byte) bool {
 	case "server_error", "temporarily_unavailable":
 		return false
 	default:
+		if code != "authorization_pending" && code != "slow_down" && logger != nil {
+			var detail struct {
+				ErrorDescription string `json:"error_description"`
+			}
+			_ = json.Unmarshal(body, &detail)
+			logger.Warn("oauth token endpoint rejected grant", "code", code, "description", detail.ErrorDescription)
+		}
 		return true
 	}
 }
