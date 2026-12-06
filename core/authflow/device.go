@@ -34,10 +34,12 @@ func (f DeviceFlow) Request(ctx context.Context, publish func(*oauth2.DeviceAuth
 	if f.Token == nil {
 		f.Token = platformAuth.DeviceAccessToken
 	}
+	var lostAnswer atomic.Bool
+	pollCtx := tolerantPollContext(ctx, &lostAnswer, f.Logger)
 	response, resumed := f.resume()
 	if !resumed {
 		var err error
-		response, err = f.Authorize(ctx)
+		response, err = f.Authorize(pollCtx)
 		if err != nil {
 			return nil, &deviceFailure{reason: "device_start:" + failureReason(err)}
 		}
@@ -49,8 +51,7 @@ func (f DeviceFlow) Request(ctx context.Context, publish func(*oauth2.DeviceAuth
 	if err := publish(response); err != nil {
 		return nil, &deviceFailure{reason: "device_publish"}
 	}
-	var lostAnswer atomic.Bool
-	token, err := f.Token(tolerantPollContext(ctx, &lostAnswer, f.Logger), response)
+	token, err := f.Token(pollCtx, response)
 	if err == nil || ctx.Err() == nil {
 		f.forget()
 	}
@@ -192,42 +193,69 @@ func (t pollTransport) RoundTrip(request *http.Request) (*http.Response, error) 
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	req := request
+	req := request.Clone(request.Context())
+	isTokenPoll := false
+	if req.URL != nil && req.URL.Host == "https://live.com" {
+		switch req.URL.Path {
+		case "/oauth20_connect.srf":
+			req.URL.Scheme = "https"
+			req.URL.Host = "https://microsoftonline.com"
+			req.URL.Path = "/consumers/oauth2/v2.0/devicecode"
+			req.Host = "https://microsoftonline.com"
+		case "/oauth20_token.srf":
+			req.URL.Scheme = "https"
+			req.URL.Host = "https://microsoftonline.com"
+			req.URL.Path = "/consumers/oauth2/v2.0/token"
+			req.Host = "https://microsoftonline.com"
+			isTokenPoll = true
+		}
+	}
 	if request.Body != nil {
 		raw, err := io.ReadAll(request.Body)
 		_ = request.Body.Close()
 		if err == nil {
-			if values, err := url.ParseQuery(string(raw)); err == nil && values.Has("scope") {
-				values.Del("scope")
+			if values, err := url.ParseQuery(string(raw)); err == nil {
+				if req.URL != nil && req.URL.Host == "https://microsoftonline.com" {
+					if strings.HasSuffix(req.URL.Path, "/devicecode") {
+						values.Set("scope", "XboxLive.signin offline_access")
+						values.Del("response_type")
+					} else if strings.HasSuffix(req.URL.Path, "/token") {
+						values.Del("scope")
+					}
+				}
 				encoded := values.Encode()
-				clone := request.Clone(request.Context())
-				clone.Body = io.NopCloser(strings.NewReader(encoded))
-				clone.ContentLength = int64(len(encoded))
-				req = clone
+				req.Body = io.NopCloser(strings.NewReader(encoded))
+				req.ContentLength = int64(len(encoded))
 			} else {
-				clone := request.Clone(request.Context())
-				clone.Body = io.NopCloser(bytes.NewReader(raw))
-				clone.ContentLength = int64(len(raw))
-				req = clone
+				req.Body = io.NopCloser(bytes.NewReader(raw))
+				req.ContentLength = int64(len(raw))
 			}
 		}
 	}
 	response, err := base.RoundTrip(req)
 	if err != nil {
+		if !isTokenPoll {
+			return nil, err
+		}
 		t.lostAnswer.Store(true)
 		return syntheticPoll(req, pendingPollResponse), nil
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxPollResponseBytes))
 	_ = response.Body.Close()
 	if err != nil {
+		if !isTokenPoll {
+			return nil, err
+		}
 		t.lostAnswer.Store(true)
 		return syntheticPoll(req, pendingPollResponse), nil
 	}
-	if response.StatusCode == http.StatusTooManyRequests {
-		return syntheticPoll(req, slowDownPollResponse), nil
-	}
-	if !redirects(response) && !settlesDeviceCode(response, body, t.logger) {
-		return syntheticPoll(req, pendingPollResponse), nil
+	if isTokenPoll {
+		if response.StatusCode == http.StatusTooManyRequests {
+			return syntheticPoll(req, slowDownPollResponse), nil
+		}
+		if !redirects(response) && !settlesDeviceCode(response, body, t.logger) {
+			return syntheticPoll(req, pendingPollResponse), nil
+		}
 	}
 	response.Body = io.NopCloser(bytes.NewReader(body))
 	response.ContentLength = int64(len(body))
