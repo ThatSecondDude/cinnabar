@@ -2,6 +2,6 @@
 
 package authflow
 
-"import "github.com/sandertv/gophertunnel/minecraft/auth"
+import "github.com/sandertv/gophertunnel/minecraft/auth"
 
 var platformAuth = auth.Config{}
