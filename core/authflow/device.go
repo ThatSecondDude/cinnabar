@@ -14,7 +14,7 @@ import (
 )
 
 var modernDeviceOAuth = oauth2.Config{
-	ClientID: "00000000441cc96b",
+    ClientID: "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb",
 	Scopes:   []string{"XboxLive.signin", "offline_access"},
 	Endpoint: oauth2.Endpoint{
 		AuthURL:       "https://" + "login." + "microsoftonline" + ".com/consumers/oauth2/v2.0/authorize",
