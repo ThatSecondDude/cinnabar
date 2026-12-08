@@ -1,6 +1,6 @@
 //go:build ios
 
-package authcache
+package authflow
 
 import "github.com/sandertv/gophertunnel/minecraft/auth"
 
