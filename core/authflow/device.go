@@ -190,3 +190,9 @@ func exchangeLiveCode(ctx context.Context, code string) (*oauth2.Token, error) {
 		Expiry:       time.Now().Add(time.Duration(parsed.ExpiresIn) * time.Second),
 	}, nil
 }
+func failureReason(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
