@@ -44,27 +44,27 @@ pub use parser::validate_archive_bytes;
 pub use view::{LayeredPackView, PackLayer};
 
 /// Maximum compressed source bytes decoded for one pack texture.
-pub const MAX_PACK_TEXTURE_BYTES: u64 = 4 * 1024 * 1024;
+pub const MAX_PACK_TEXTURE_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Maximum number of globally selected local packs; server selections are independent.
 pub const MAX_PACKS: usize = 32;
 /// Maximum compressed archive bytes accepted by local import readers.
-pub const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
+pub const MAX_ARCHIVE_BYTES: usize = 1024 * 1024 * 1024;
 /// Maximum compressed archive bytes accepted in one local import.
-pub const MAX_STACK_ARCHIVE_BYTES: usize = 128 * 1024 * 1024;
+pub const MAX_STACK_ARCHIVE_BYTES: usize = 2048 * 1024 * 1024;
 /// Maximum encoded pack thumbnail bytes retained for optional presentation.
-pub const MAX_PACK_ICON_BYTES: usize = 4 * 1024 * 1024;
+pub const MAX_PACK_ICON_BYTES: usize = 16 * 1024 * 1024;
 
 /// Explicit read allowance for local import metadata and skin manifests.
 pub const MAX_MANIFEST_BYTES: usize = 256 * 1024;
 /// Explicit name allowance for stored global selections and local skin import.
 pub const MAX_PATH_BYTES: usize = 512;
-pub const MAX_ENTRIES_PER_PACK: usize = 32_768;
-pub const MAX_ENTRIES_PER_STACK: usize = 65_536;
+pub const MAX_ENTRIES_PER_PACK: usize = 65_536;
+pub const MAX_ENTRIES_PER_STACK: usize = 131_072;
 /// Explicit read allowance for local imports and bounded content subscribers.
-pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
-pub const MAX_DECLARED_BYTES_PER_PACK: u64 = 512 * 1024 * 1024;
-pub const MAX_DECLARED_BYTES_PER_STACK: u64 = 1024 * 1024 * 1024;
+pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+pub const MAX_DECLARED_BYTES_PER_PACK: u64 = 2048 * 1024 * 1024;
+pub const MAX_DECLARED_BYTES_PER_STACK: u64 = 4096 * 1024 * 1024;
 
 /// A stable, attacker-data-free reason why the whole selected stack was rejected.
 #[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
