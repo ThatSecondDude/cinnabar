@@ -59,7 +59,7 @@ func (s *accountSession) XSTSToken(ctx context.Context, relyingParty string) (*x
 	}
 	uReq.Header.Set("Content-Type", "application/json")
 	uReq.Header.Set("x-xbl-contract-version", "1")
-	uResp, err := s.account.http.Do(uReq)
+	uResp, err := http.DefaultClient.Do(uReq)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +87,7 @@ func (s *accountSession) XSTSToken(ctx context.Context, relyingParty string) (*x
 	}
 	xReq.Header.Set("Content-Type", "application/json")
 	xReq.Header.Set("x-xbl-contract-version", "1")
-	xResp, err := s.account.http.Do(xReq)
+	xResp, err := http.DefaultClient.Do(xReq)
 	if err != nil {
 		return nil, err
 	}
