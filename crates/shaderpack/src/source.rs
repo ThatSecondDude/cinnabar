@@ -61,7 +61,7 @@ const BINARY_EXTENSIONS: &[&str] = &[
 ];
 
 /// Maximum bytes read from one shader-pack text file.
-pub(crate) const MAX_TEXT_FILE_BYTES: usize = 8 * 1024 * 1024;
+pub(crate) const MAX_TEXT_FILE_BYTES: usize = 128 * 1024 * 1024;
 
 /// Maximum expanded properties text retained from one input file.
 pub(crate) const MAX_EXPANDED_PROPERTIES_BYTES: usize = 4 * MAX_TEXT_FILE_BYTES;
@@ -90,7 +90,7 @@ pub(crate) fn normalize_newlines(text: &str) -> std::borrow::Cow<'_, str> {
 }
 
 /// Largest shader-pack ZIP accepted by the importer and loader.
-pub const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
+pub const MAX_ARCHIVE_BYTES: usize = 1024 * 1024 * 1024;
 
 /// Bounds eager pack ingestion.
 #[derive(Clone, Copy)]
@@ -104,7 +104,7 @@ struct LoadLimits {
 impl LoadLimits {
     const DEFAULT: Self = Self {
         file_bytes: MAX_TEXT_FILE_BYTES,
-        total_bytes: 64 * 1024 * 1024,
+        total_bytes: 512 * 1024 * 1024,
         entries: 16384,
         archive_bytes: MAX_ARCHIVE_BYTES,
     };
