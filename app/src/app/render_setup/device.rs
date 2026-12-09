@@ -93,6 +93,7 @@ fn device_requirements(
         features.remove(disabled);
     }
     features |= settings.features;
+    features |= adapter.features() & wgpu::Features::FLOAT32_FILTERABLE;
     if let Some(constrained) = &settings.constrained_limits {
         limits = limits.or_worse_values_from(constrained);
     }
