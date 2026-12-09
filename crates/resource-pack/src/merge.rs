@@ -8,9 +8,9 @@ use pack_json::parse_jsonc;
 
 use crate::LayeredPackView;
 
-pub const MAX_MERGED_ENTRIES: usize = 65_536;
-pub const MAX_WINNING_FILES: usize = 1024;
-pub const MAX_WINNING_BYTES: usize = 32 * 1024 * 1024;
+pub const MAX_MERGED_ENTRIES: usize = 262_144;
+pub const MAX_WINNING_FILES: usize = 65_536;
+pub const MAX_WINNING_BYTES: usize = 2048 * 1024 * 1024;
 
 /// Folds `object` into `merged`; a later (higher) layer replaces a key wholesale.
 fn fold(merged: &mut Map<String, Value>, object: Map<String, Value>) {
