@@ -766,7 +766,7 @@ internal,
 }
 }
 /// The first validation error, else the first internal error.
-pub(crate) fn pop(self) -> Optionwgpu::Error {
+pub(crate) fn pop(self) -> Option<wgpu::Error {
 let validation = bevy::tasks::block_on(self.validation.pop());
 let internal = bevy::tasks::block_on(self.internal.pop());
 validation.or(internal)
