@@ -99,6 +99,11 @@ impl UiPresentationRuntime {
         self.screens.chat.close();
     }
 
+    /// Whether the last frame drew the open chat.
+    pub fn chat_drawn(&self) -> bool {
+        self.screens.chat.drawn()
+    }
+
     /// What a press at the window-logical `position` hits on the open chat.
     pub fn hit_test_chat(&self, position: UiPoint) -> Option<ChatHit> {
         self.screens.chat.hit_test(position)
@@ -156,7 +161,9 @@ impl UiPresentationRuntime {
             changed = true;
         }
         changed |= self.set_touch_control_mode(snapshot.0.touch_control_mode());
-        changed | self.screens.chat.settings.set_snapshot(snapshot)
+        let snapshot_changed = self.screens.chat.settings.set_snapshot(snapshot);
+        changed |= self.sync_hotbar_texture_setting();
+        changed | snapshot_changed
     }
 
     /// Borrows the persisted gameplay preferences even while the launcher menu is closed.
