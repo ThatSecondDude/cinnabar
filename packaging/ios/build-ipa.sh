@@ -78,7 +78,7 @@ build="$(xcrun vtool -show-build "$app/$executable" | awk '$1 == "platform" || $
     echo "$executable targets '$build', expected IOS $IPHONEOS_DEPLOYMENT_TARGET" >&2
     exit 1
 }
-
+make atmosphere-assets
 stage_shared_resources "$app/$(pin resource_dir)"
 
 sed -e "s|@EXECUTABLE@|$executable|g" -e "s|@BUNDLE_ID@|$(pin bundle_id)|g" \
