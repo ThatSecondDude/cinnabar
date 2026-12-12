@@ -26,10 +26,6 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode_$xcode.app/Contents/Dev
     export DEVELOPER_DIR="/Applications/Xcode_$xcode.app/Contents/Developer"
 fi
 sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
-[[ "$sdk_version" == "$xcode" || "$sdk_version" == "$xcode".* ]] || {
-    echo "the iPhoneOS SDK is $sdk_version; install Xcode $xcode or point DEVELOPER_DIR at it" >&2
-    exit 1
-}
 sdk_path="$(xcrun --sdk iphoneos --show-sdk-path)"
 
 out="$repo_root/target/ios"
