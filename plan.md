@@ -630,6 +630,10 @@ Interaction rotation retains picked aim independently of body, head and camera i
 Active assistance publishes its target direction, or body facing when no target is found,
 to the matching unsent tick. Ordinary crosshair input uses the direction lookup table.
 The touch and classic control modes aim interactions along the ray through the finger and report their interaction model; picking from the camera origin in third person, the idle selection between touches and camera-actor substitution remain incomplete.
+Once a world hold starts mining, dragging turns the view from its first movement and aims through
+the mining finger until release, including while passing over air. Incomplete: other world fingers
+turn only past a travel threshold and a use hold ends there, while vanilla turns from the first
+movement and keeps either hold pressed until the finger lifts.
 Each finger landing on a touch control is its own press, including before a frame saw it
 released. As vanilla's touch buttons follow one finger at a time, a finger landing on a control
 that an earlier finger still holds does not press it. Incomplete: a control pressed twice within
@@ -1611,6 +1615,11 @@ OS Alt-Tab acceptance on macOS, Windows and Linux remains incomplete.
   and result declarations. Advertised banner application recipes match current workbench inputs
   and preserve their output data. Patterned rendering, matched input/packet timing and broader
   crafting and container acceptance remain incomplete.
+  Two damaged, plain copies of one durable item in the grid preview and craft a fresh repaired
+  copy through the advertised repair recipe when no other recipe matches. Undamaged pairs,
+  enchanted or named copies, copies differing in metadata and items declaring
+  `minecraft:repairable` still craft nothing locally; the predicted result shows no durability
+  bar. Matched native behavior for these remains incomplete.
   Shift-double-click transfers keep the cursor unchanged within one stack-request batch.
   Transfers exceeding the wire action budget still need deferred multi-batch handling;
   matched transfer timing and broad custom-container acceptance remain incomplete.
