@@ -7,7 +7,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: make assets
+      - run: cargo run --profile play -p asset-compiler --bin assetc -- prepare --accept-eula
       - uses: actions/upload-artifact@v4
         with:
           name: compiled-assets
